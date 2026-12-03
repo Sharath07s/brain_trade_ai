@@ -6,7 +6,12 @@ from services.social_data import fetch_reddit_sentiment
 from services.smart_sentiment import analyze_macro_factors
 from services.ai_engine import predict_stock_movement
 from services.global_data import fetch_global_macro_data, compute_macro_scores
+from services.stock_data_service import get_history_for_ai, build_price_data_for_engine
+from services.technical_indicators import get_indicator_summary
 import concurrent.futures
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -25,7 +30,19 @@ def _run_prediction_for_alert(symbol: str) -> dict:
     try:
         price_data = get_real_time_stock(symbol)
         if price_data.get("error"):
-            return None
+            # Fallback to Supabase-only data if yfinance fails
+            db_price = build_price_data_for_engine(symbol, "1M")
+            if db_price.get("error"):
+                return None
+            price_data = db_price
+        else:
+            # Enrich with DB history if DB has more bars
+            try:
+                db_bars = get_history_for_ai(symbol, limit=252)
+                if db_bars and len(db_bars) > len(price_data.get("history", [])):
+                    price_data["history"] = db_bars
+            except Exception:
+                pass  # non-critical enrichment
             
         traditional_news = fetch_and_analyze_news(symbol)
         macro_news = fetch_macro_news(symbol)
@@ -166,7 +183,38 @@ def get_prediction(symbol: str):
     
     # 1. Gather all required data
     price_data = get_real_time_stock(symbol)
-    
+
+    # 1a. Enrich history from Supabase when yfinance returned few bars or failed.
+    #     The DB history (up to 365 bars) gives the AI engine a much richer
+    #     technical signal than the default 1-month yfinance window.
+    try:
+        db_bars = get_history_for_ai(symbol, limit=365)
+        if db_bars:
+            if price_data.get("error") or len(price_data.get("history", [])) < 30:
+                # yfinance failed or returned minimal data – use DB as primary source
+                db_price_data = build_price_data_for_engine(symbol, "1Y")
+                if not db_price_data.get("error"):
+                    # Preserve live price fields from yfinance if available
+                    if not price_data.get("error"):
+                        db_price_data["current_price"] = price_data.get("current_price", db_price_data["current_price"])
+                        db_price_data["open"]          = price_data.get("open",          db_price_data["open"])
+                        db_price_data["high"]          = price_data.get("high",          db_price_data["high"])
+                        db_price_data["low"]           = price_data.get("low",           db_price_data["low"])
+                        db_price_data["volume"]        = price_data.get("volume",        db_price_data["volume"])
+                    price_data = db_price_data
+                    logger.info("[BrainTrade] Using Supabase history (%d bars) for %s", len(db_bars), symbol)
+            elif len(db_bars) > len(price_data.get("history", [])):
+                # DB has more history – use it for richer technical signal,
+                # keep yfinance live-price fields
+                price_data["history"] = db_bars
+                logger.info("[BrainTrade] Extended history from DB (%d bars) for %s", len(db_bars), symbol)
+
+        # Attach DB-sourced indicator summary to the response payload
+        db_indicator_summary = get_indicator_summary(db_bars) if db_bars else {}
+    except Exception as db_exc:
+        db_indicator_summary = {}
+        logger.warning("[BrainTrade] DB enrichment skipped for %s: %s", symbol, db_exc)
+
     # 2. Fetch news and social
     traditional_news = fetch_and_analyze_news(symbol)
     macro_news = fetch_macro_news(symbol)
@@ -184,13 +232,16 @@ def get_prediction(symbol: str):
     
     # 5. Feed into AI Engine v3
     prediction = predict_stock_movement(
-        symbol=symbol, 
-        price_data=price_data, 
-        news_data=traditional_news, 
+        symbol=symbol,
+        price_data=price_data,
+        news_data=traditional_news,
         social_data=social_data,
         macro_insights=macro_insights,
         global_macro=global_macro
     )
+
+    # Attach DB indicator summary to prediction for richer frontend display
+    prediction["db_indicators"] = db_indicator_summary
     
     print(f"[BrainTrade Engine] Result: {prediction.get('prediction')} @ {prediction.get('confidence')}% confidence")
     print(f"[BrainTrade Engine] Bull: {prediction.get('bull_confidence')}% | Bear: {prediction.get('bear_confidence')}%")

@@ -10,6 +10,7 @@ import Markets from './pages/Markets';
 import News from './pages/News';
 import Alerts from './pages/Alerts';
 import Settings from './pages/Settings';
+import DatabasePage from './pages/DatabasePage';
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
             <Route path="news" element={<News />} />
             <Route path="alerts" element={<Alerts />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="database" element={<DatabasePage />} />
           </Route>
         </Routes>
       </BrowserRouter>

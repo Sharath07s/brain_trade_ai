@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, LineChart, Newspaper, Bell, Settings } from 'lucide-react';
+import { Home, LineChart, Newspaper, Bell, Settings, Database } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { NavLink } from 'react-router-dom';
 
@@ -16,6 +16,7 @@ const Sidebar = () => {
                 <NavItem to="/markets" icon={<LineChart size={22} />} label="Markets" />
                 <NavItem to="/news" icon={<Newspaper size={22} />} label="News Sentiments" />
                 <NavItem to="/alerts" icon={<Bell size={22} />} label="Alerts" />
+                <NavItem to="/database" icon={<Database size={22} />} label="Database" />
                 <NavItem to="/settings" icon={<Settings size={22} />} label="Settings" />
             </nav>
 

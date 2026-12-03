@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, TrendingDown, Target, Brain, AlertCircle, RefreshCcw, Newspaper, Activity, Clock, Zap, MessageCircle } from 'lucide-react';
 import TradingViewChart from '../components/TradingViewChart';
 import IntradayPanel from '../components/IntradayPanel';
+import QuantAnalysisSection from '../components/QuantAnalysisSection';
 import { useGlobalContext } from '../context/GlobalContext';
 import { useParams } from 'react-router-dom';
 
@@ -392,34 +393,10 @@ const Dashboard = () => {
                     </div>
                 </div>
                 
-                {/* Mixed News + Social Feed */}
-                <div className="glass p-6 rounded-3xl">
-                    <h3 className="font-semibold text-white mb-4 flex items-center gap-2"><Newspaper size={18} className="text-accent"/> Recent Intel Feed</h3>
-                    <div className="space-y-4">
-                    {(socialFeed.length > 0 ? socialFeed : (news || [])).slice(0,5).map((item: any, i: number) => {
-                        const isReddit = item.type === 'reddit';
-                        const sentLabel = item.sentiment_label || (item.sentiment_score > 0.1 ? 'Positive' : item.sentiment_score < -0.1 ? 'Negative' : 'Neutral');
-                        return (
-                            <a key={i} href={item.url !== '#' ? item.url : undefined} target="_blank" rel="noreferrer" className="block group p-4 bg-white/5 hover:bg-white/10 border border-white/5 rounded-2xl transition-all cursor-pointer">
-                                <div className="flex justify-between items-start mb-2">
-                                    <div className="flex items-center gap-2">
-                                        {isReddit ? (
-                                            <MessageCircle size={14} className="text-orange-400" />
-                                        ) : (
-                                            <Newspaper size={14} className="text-blue-400" />
-                                        )}
-                                        <span className="text-xs text-neutral">{isReddit ? 'Reddit' : (item.source || 'News')}</span>
-                                    </div>
-                                    <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${sentLabel === 'Positive' ? 'bg-bullish/20 text-bullish' : sentLabel === 'Negative' ? 'bg-bearish/20 text-bearish' : 'bg-neutral/20 text-neutral'}`}>
-                                        {sentLabel}
-                                    </span>
-                                </div>
-                                <p className="text-sm text-white group-hover:text-accent transition-colors line-clamp-2">{item.title}</p>
-                            </a>
-                        );
-                    })}
-                    </div>
-                </div>
+                {/* ── STOCK PERFORMANCE & QUANTITATIVE ANALYSIS ── */}
+                {/* Replaces Recent Intel Feed. Symbol is kept in sync with
+                    the globally selected stock via the `symbol` prop.        */}
+                <QuantAnalysisSection symbol={stock.symbol || symbol || 'TSLA'} />
             </div>
 
             {/* Right Area: Explainability & Overviews */}

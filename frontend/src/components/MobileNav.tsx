@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, LineChart, Newspaper, Bell, Settings } from 'lucide-react';
+import { Home, LineChart, Newspaper, Bell, Settings, Database } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const navItems = [
@@ -7,6 +7,7 @@ const navItems = [
     { to: '/markets', icon: LineChart, label: 'Markets' },
     { to: '/news', icon: Newspaper, label: 'News' },
     { to: '/alerts', icon: Bell, label: 'Alerts' },
+    { to: '/database', icon: Database, label: 'DB' },
     { to: '/settings', icon: Settings, label: 'Settings' },
 ];
 
