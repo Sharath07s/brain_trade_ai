@@ -369,10 +369,4 @@ production deployment checks remain subject to verification.
 For the most accurate current status, inspect the latest source code,
 run the application, and execute the relevant tests.
 
-------------------------------------------------------------------------
 
-## License
-
-No license information was provided in the project source material. Add
-a `LICENSE` file and update this section if the project is to be
-distributed publicly.
