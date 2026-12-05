@@ -1,4 +1,4 @@
-# BrainTrade AI
+# Stock Market Data Analytics and Intelligence Platform with IBM Bob
 
 ### An AI-Assisted Stock Market Data Analytics and Intelligence Platform
 
